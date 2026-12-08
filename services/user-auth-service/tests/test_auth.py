@@ -1,3 +1,5 @@
+"""Unit and integration tests for User & Auth Service endpoints."""
+
 from pathlib import Path
 import sys
 
@@ -26,6 +28,7 @@ class CapturingEmailSender(EmailSender):
 
 @pytest.fixture()
 def ctx():
+    """Creates an isolated in-memory SQLite DB and captures outgoing OTPs."""
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -57,18 +60,21 @@ def ctx():
 
 
 def test_health(ctx):
+    """Verify the /health endpoint returns service metadata."""
     resp = ctx["client"].get("/health")
     assert resp.status_code == 200
     assert resp.json()["service"] == "user-auth-service"
 
 
 def test_reject_non_corporate_email(ctx):
+    """Block non-corporate email domains from requesting login OTPs."""
     resp = ctx["client"].post("/api/v1/auth/company/send-code", json={"email": "outsider@gmail.com"})
     assert resp.status_code == 403
     assert resp.json()["error"]["code"] == "CORPORATE_EMAIL_REQUIRED"
 
 
 def test_company_otp_login_and_me_flow(ctx):
+    """End-to-end OTP login, replay protection, JWT auth, and profile update."""
     client = ctx["client"]
     sender = ctx["email_sender"]
 

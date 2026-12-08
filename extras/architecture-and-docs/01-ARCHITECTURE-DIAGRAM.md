@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary
 
-The **Corporate Parking Management Platform** is a four-service Python/FastAPI microservices backend with strict **Database-per-Service** isolation on PostgreSQL. It enables corporate employees to authenticate via passwordless domain-restricted email OTP, manage personal vehicles (Car/Bike, ICE/EV), check real-time slot availability, hold and book compatible slots with pessimistic row locking, and complete simulated digital payments via asynchronous-style internal service callbacks.
+The **Corporate Parking Management Platform** is a four-service Python/FastAPI microservices backend with strict **Database-per-Service** isolation on PostgreSQL. It enables corporate employees to authenticate via passwordless domain-restricted email OTP, manage personal vehicles (Car/Bike, ICE/EV), check real-time slot availability, hold and book compatible slots with pessimistic row locking, and complete simulated digital payments via synchronous internal REST callbacks.
 
 | Attribute | Specification |
 | :--- | :--- |
@@ -38,35 +38,60 @@ Each microservice owns its bounded context, runs as an independent process, and 
 
 ```mermaid
 flowchart TD
-    Client["Client Application / API Consumer"]
 
-    subgraph PublicAPI["Public REST API Layer (Stateless HS256 Bearer JWT)"]
-        AuthSvc["User & Auth Service\nPort :8001"]
-        VehSvc["Vehicle Service\nPort :8002"]
-        ParkSvc["Parking Service\nPort :8003"]
-        PaySvc["Payment Service\nPort :8004"]
+    Client["Client Application / API Consumer"]:::client
+
+    %% =========================
+    %% PUBLIC API LAYER
+    %% =========================
+    subgraph PublicAPI["Public REST API Layer (FastAPI Microservices)"]
+        AuthSvc["User & Auth Service\nPort :8001"]:::service
+        VehSvc["Vehicle Service\nPort :8002"]:::service
+        ParkSvc["Parking Service\nPort :8003"]:::service
+        PaySvc["Payment Service\nPort :8004"]:::service
     end
 
-    subgraph DataLayer["Isolated PostgreSQL Persistence Layer (Database-per-Service)"]
-        UserDB[("user_db\nRole: user_auth_user\nTables: users, verification_codes")]
-        VehDB[("vehicle_db\nRole: vehicle_user\nTables: vehicles")]
-        ParkDB[("parking_db\nRole: parking_user\nTables: parking_slots, bookings")]
-        PayDB[("payment_db\nRole: payment_user\nTables: payments")]
+    %% =========================
+    %% DATABASE LAYER
+    %% =========================
+    subgraph DataLayer["PostgreSQL Persistence Layer — Database-per-Service"]
+        UserDB[("user_db (Role: user_auth_user)\nusers, verification_codes")]:::db
+        VehDB[("vehicle_db (Role: vehicle_user)\nvehicles")]:::db
+        ParkDB[("parking_db (Role: parking_user)\nparking_slots, bookings")]:::db
+        PayDB[("payment_db (Role: payment_user)\npayments")]:::db
     end
 
+    %% =========================
+    %% AUTHENTICATION FLOW
+    %% =========================
     Client -->|"1. OTP Login & Profile\n/api/v1/auth/*, /api/v1/users/me"| AuthSvc
-    Client -->|"2. Vehicle CRUD\n/api/v1/vehicles*"| VehSvc
-    Client -->|"3. Availability & Bookings\n/api/v1/parking/*"| ParkSvc
-    Client -->|"4. Process & Query Payment\n/api/v1/payments/*"| PaySvc
+    AuthSvc -->|"Issued Access Token\n(HS256 Bearer JWT)"| Client
 
-    ParkSvc -->|"GET /api/v1/vehicles/{id}\n(Forwarded User Bearer JWT)"| VehSvc
-    ParkSvc -->|"POST /internal/v1/payments\n(X-Internal-Service-Token)"| PaySvc
-    PaySvc -->|"POST /internal/v1/bookings/{id}/payment-result\n(X-Internal-Service-Token)"| ParkSvc
+    %% =========================
+    %% CLIENT -> PUBLIC SERVICES
+    %% =========================
+    Client -->|"2. Vehicle CRUD (/api/v1/vehicles*)\nAuthorization: Bearer JWT"| VehSvc
+    Client -->|"3. Availability & Bookings (/api/v1/parking/*)\nAuthorization: Bearer JWT"| ParkSvc
+    Client -->|"4. Payment APIs (/api/v1/payments/*)\nAuthorization: Bearer JWT"| PaySvc
 
+    %% =========================
+    %% INTERNAL SERVICE COMMUNICATION
+    %% =========================
+    ParkSvc -.->|"GET /api/v1/vehicles/{id}\n(Forwarded User Bearer JWT)"| VehSvc
+    ParkSvc -.->|"POST /internal/v1/payments\n(X-Internal-Service-Token)"| PaySvc
+    PaySvc -.->|"POST /internal/v1/bookings/{id}/payment-result\n(X-Internal-Service-Token)"| ParkSvc
+
+    %% =========================
+    %% SERVICE -> DATABASE
+    %% =========================
     AuthSvc --> UserDB
     VehSvc --> VehDB
     ParkSvc --> ParkDB
     PaySvc --> PayDB
+
+    classDef client fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#0d47a1
+    classDef service fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1b5e20
+    classDef db fill:#fff8e1,stroke:#f57f17,stroke-width:2px,color:#e65100
 ```
 
 ---

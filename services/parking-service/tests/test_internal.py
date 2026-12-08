@@ -1,3 +1,5 @@
+"""Unit tests for Parking Service internal M2M payment-result callback endpoint."""
+
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -23,6 +25,7 @@ from app.models.parking import Booking, ParkingSlot  # noqa: E402
 
 @pytest.fixture()
 def ctx():
+    """Sets up in-memory SQLite with 1 seeded slot, fixed clock, and internal auth header."""
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -61,6 +64,7 @@ def ctx():
 
 
 def test_payment_result_callback(ctx):
+    """Verify internal token protection and transition from PAYMENT_PENDING to CONFIRMED."""
     client = ctx["client"]
     now_utc = as_utc(ctx["clock"]["now"])
     payment_id = uuid.uuid4()

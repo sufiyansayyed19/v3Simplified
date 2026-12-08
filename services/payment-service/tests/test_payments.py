@@ -1,3 +1,5 @@
+"""Unit and integration tests for Payment Service internal creation and checkout processing."""
+
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
@@ -50,6 +52,7 @@ class CapturingCallbackClient(ParkingCallbackClient):
 
 @pytest.fixture()
 def ctx():
+    """Sets up in-memory SQLite, fixed UTC clock, and a capturing Parking callback client."""
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -88,6 +91,7 @@ def ctx():
 
 
 def test_internal_payment_create_and_process(ctx):
+    """Verify internal token check, owner isolation (IDOR), UPI checkout, and callback delivery."""
     client = ctx["client"]
     expires = ctx["clock"]["now"] + timedelta(minutes=5)
     payload = {

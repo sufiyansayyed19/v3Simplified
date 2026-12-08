@@ -112,6 +112,29 @@ Every non-2xx response across all services returns:
 
 ---
 
+### 2.4 Update Current User Profile
+* **Method & Path**: `PATCH /api/v1/users/me`
+* **Auth**: `Bearer JWT`
+* **Request Body**:
+  ```json
+  {
+    "name": "Alice Smith"
+  }
+  ```
+* **Success Response (`200 OK`)**:
+  ```json
+  {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "email": "alice@company.com",
+    "name": "Alice Smith"
+  }
+  ```
+* **Errors**:
+  * `401 UNAUTHENTICATED` — Missing, malformed, or expired Bearer token.
+  * `422 INVALID_REQUEST` — Empty or invalid `name`.
+
+---
+
 ## 3. Vehicle Service (`:8002`)
 
 ### 3.1 Register Vehicle

@@ -3,7 +3,15 @@
 Vehicle service lookouts:
 1. is_active filed
 2. getting vehicle by id, but how to get that id
+3. number plate format 
 
 
-Test Code:
+removing async from error files
 
+also why do we need lifespan and if we don't need it , i guess we don't need the the context manager also not sync or async if can be done using simple generator
+
+uuid as id justification in our project
+
+
+Databse:
+How many pools we can put in the field of thread management

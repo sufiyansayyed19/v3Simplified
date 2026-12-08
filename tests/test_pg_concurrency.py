@@ -91,6 +91,7 @@ def test_pg_ev_bike_slot_race_no_double_allocation():
     app.dependency_overrides[get_vehicle_client] = lambda: _StubVehicleClient("BIKE", True)
     app.dependency_overrides[get_payment_client] = lambda: _StubPaymentClient()
 
+    # Barrier holds all 10 threads at the starting line and releases them together to test FOR UPDATE
     barrier = threading.Barrier(len(user_ids))
 
     def book_for_user(uid: uuid.UUID):
@@ -136,6 +137,7 @@ def test_pg_same_user_simultaneous_overlap_serialized():
     app.dependency_overrides[get_vehicle_client] = lambda: _StubVehicleClient("CAR", False)
     app.dependency_overrides[get_payment_client] = lambda: _StubPaymentClient()
 
+    # Barrier fires all 4 overlapping requests from the same user at the exact same instant
     barrier = threading.Barrier(4)
     token = _make_jwt(user_id)
 

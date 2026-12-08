@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     PORT: int = 8001
     DATABASE_URL: str = "postgresql+psycopg://user_auth_user:user_auth_pass@localhost:5432/user_db"
 
-    COMPANY_EMAIL_DOMAIN: str = "company.com"
+    COMPANY_EMAIL_DOMAIN: str = "capgemini.com"
     OTP_EXPIRE_MINUTES: int = 5
     EMAIL_SENDER_MODE: str = "console"
     ENVIRONMENT: str = "development"

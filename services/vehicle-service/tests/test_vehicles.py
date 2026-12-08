@@ -1,3 +1,5 @@
+"""Unit and integration tests for Vehicle Service CRUD and owner isolation."""
+
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
@@ -31,6 +33,7 @@ def _make_jwt(user_id: uuid.UUID) -> str:
 
 @pytest.fixture()
 def ctx():
+    """Creates an isolated in-memory SQLite DB and JWT headers for two separate users."""
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -61,6 +64,7 @@ def ctx():
 
 
 def test_vehicle_crud_normalization_and_reregistration(ctx):
+    """Verify plate normalization, duplicate checks, update, soft delete, and re-registration."""
     client = ctx["client"]
     h_a = ctx["headers_a"]
 
@@ -119,6 +123,7 @@ def test_vehicle_crud_normalization_and_reregistration(ctx):
 
 
 def test_owner_isolation_and_invalid_type(ctx):
+    """Ensure users cannot access each other's vehicles (IDOR) and invalid types fail with 422."""
     client = ctx["client"]
     h_a = ctx["headers_a"]
     h_b = ctx["headers_b"]

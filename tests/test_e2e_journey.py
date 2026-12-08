@@ -58,6 +58,7 @@ def _make_jwt(user_id: uuid.UUID) -> str:
 
 @pytest.fixture(scope="module")
 def live_stack():
+    """Starts all 4 real Uvicorn microservices on ports 18001-18004 and tears them down after the test."""
     base_env = os.environ.copy()
     base_env.update(
         {
@@ -127,6 +128,7 @@ def _cleanup_e2e_user(user_id: uuid.UUID) -> None:
 
 
 def test_full_e2e_corporate_parking_journey(live_stack):
+    """Walks through vehicle registration, availability, booking hold, UPI payment, confirmation, and cancel."""
     urls = live_stack
     user_id = uuid.uuid4()
     headers = {"Authorization": f"Bearer {_make_jwt(user_id)}"}

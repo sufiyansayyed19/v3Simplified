@@ -31,6 +31,7 @@ classDiagram
         +send_company_code(payload, db, email_sender) MessageResponse
         +verify_company_code(payload, db) AuthTokenResponse
         +get_me(current_user) UserProfile
+        +update_me(payload, current_user, db) UserProfile
     }
 
     class EmailSender {

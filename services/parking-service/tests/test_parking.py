@@ -1,3 +1,5 @@
+"""Unit and integration tests for Parking Service availability, booking rules, and holds."""
+
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -65,6 +67,7 @@ class FakePaymentClient(PaymentServiceClient):
 
 @pytest.fixture()
 def ctx():
+    """Sets up in-memory SQLite with 4 sample slots, controllable clock, and fake downstream clients."""
     engine = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -126,6 +129,7 @@ def ctx():
 
 
 def test_availability_booking_snapshots_and_overlap(ctx):
+    """Verify slot pricing, vehicle snapshotting, overlap blocking, adjacent slots, and capacity limits."""
     client = ctx["client"]
     h_a = ctx["headers_a"]
     h_b = ctx["headers_b"]
@@ -200,6 +204,7 @@ def test_availability_booking_snapshots_and_overlap(ctx):
 
 
 def test_time_rules_and_sunday_closure(ctx):
+    """Verify non-EV charging rejection, past-time validation, and Sunday closure."""
     client = ctx["client"]
     h_a = ctx["headers_a"]
 
@@ -250,6 +255,7 @@ def test_time_rules_and_sunday_closure(ctx):
 
 
 def test_cancellation_and_lazy_hold_expiry(ctx):
+    """Verify cancellation rules for confirmed bookings and 5-minute lazy hold expiration."""
     client = ctx["client"]
     h_a = ctx["headers_a"]
 
